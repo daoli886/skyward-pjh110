@@ -1,0 +1,134 @@
+# OPPO Reno11 5G (PJH110), Chinese model: MediaTek Dimensity 8200
+# (MT6896), ColorOS 16 / Android 16, kernel 6.12.23-android16-5, A/B with
+# dynamic partitions.
+#
+# Built from the PJH110 full OTA V16.0.3.500 (PJH110_11.F.11_2110,
+# security patch 2026-02-01). Unlike the Xiaomi devices this tree was first
+# written for, PJH110 has no recovery image in its update package: the
+# recovery ramdisk is the "recovery" fragment (type 2) of vendor_boot.img,
+# beside the platform fragment, and the bootloader loads it from there.
+# See devices/pjh110/ for the files extracted from the stock images.
+#
+# This first version aims only at: booting Skyward, root adb shell without
+# authorization, and fastbootd. Display works through the generic KMS
+# path; touch, vibration, WLAN and /data decryption are left at their
+# minimal compatibility settings.
+
+[device]
+codename = "pjh110"
+brand = "OPPO"
+# All-caps model codename shown on Skyward's pages.
+model = "PJH110"
+ab = true
+soc = { hans = "MediaTek 天玑 8200", hant = "MediaTek 天璣 8200", en = "MediaTek Dimensity 8200" }
+# ColorOS keeps its OTA version in ro.build.version.ota
+# (PJH110_11.F.11...); ro.build.display.id holds the short build name.
+os_version_prop = "ro.build.version.ota"
+
+[display]
+# ro.sf.lcd_density=480 and ro.oplus.display.screenSizeInches.primary=6.7
+# in the stock odm/build.prop; the 6.7" panel is 1080x2412.
+width = 1080
+height = 2412
+density = 480
+diagonal = 6.7
+# PJH110's MTK panel cannot survive a real DRM blank / CRTC ACTIVE=0
+# (lcm_panel_poweron <-> lcm_panel_poweroff loop and ESD reconfiguration).
+# Sleep is a backlight-only fake sleep: the display pipeline stays powered,
+# both backlight nodes go to 0, rendering pauses and touches are dropped;
+# the power key restores the last lit backlight level.
+backlight_sleep = true
+
+[modules]
+# First-stage init in the vendor_boot recovery fragment already loads
+# modules.load.recovery (222 modules, incl. the oplus_bsp_tp_* and panel
+# drivers) from the vendor_boot ramdisk's /lib/modules. Nothing extra is
+# forced here for the minimal build; the touch driver can be added later
+# from devices/pjh110/modules.load.recovery once the panel variant is known.
+sources = ["vendor_boot", "vendor_dlkm", "vendor", "system_dlkm"]
+load = []
+
+# Trustonic TEE daemon needed by the KeyMint and Gatekeeper HALs on PJH110.
+# Stock vendor tee.rc starts mobicore in post-fs and gatekeeper.rc waits for
+# ro.vendor.trustonic.ready=true; Skyward does not know this Trustonic dependency
+# from its built-in key steps, so start it here before the key services. The
+# args are copied from /vendor/etc/init/trustonic.rc; the single /apex widevine
+# drbin is left out because recovery does not mount /apex.
+[[service]]
+path = "/vendor/bin/mcDriverDaemon"
+args = [
+    "--P1",
+    "/mnt/vendor/persist/mcRegistry",
+    "-r",
+    "/vendor/app/mcRegistry/06090000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/020f0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/05120000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/05120000000000000000000000000001.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/05160000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/020b0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/05070000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/030b0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/03100000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/030c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/031c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/032c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/033c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/034c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/035c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/036c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/037c0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/090b0000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/0f5eed3c3b5a47afacca69a84bf0efad.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/07060000000000000000000000007169.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/4be4f7dc1f2c11e5b5f7727283247c7f.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/08070000000000000000000000008270.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/07070000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/07407000000000000000000000000000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/9073f03a9618383bb1856eb3f990babd.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/5020170115e016302017012521300000.drbin",
+    "-r",
+    "/vendor/app/mcRegistry/07210000000000000000000000000000.drbin",
+    "-r",
+    "/odm/vendor/app/mcRegistry/6b3f5fa0f8cf55a7be2582587d62d63a.drbin",
+    "-r",
+    "/odm/vendor/app/mcRegistry/033c0000000000000000000000000000.drbin",
+    "-r",
+    "/odm/vendor/app/mcRegistry/037c0000000000000000000000000000.drbin",
+    "-r",
+    "/odm/vendor/app/mcRegistry/130f0000000000000000000000000000.drbin",
+    "-r",
+    "/odm/vendor/app/mcRegistry/09070000000000000000000000000000.drbin",
+    "-r",
+    "/odm/vendor/app/mcRegistry/031c0000000000000000000000000000.drbin",
+    "-r",
+    "/odm/vendor/app/mcRegistry/035c0000000000000000000000000000.drbin",
+]
+libraries = ["/vendor/lib64", "/system/lib64"]
+user = "system"
+groups = ["system"]
+ready_property = "ro.vendor.trustonic.ready"
