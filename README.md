@@ -6,6 +6,35 @@ English | [简体中文](README.zh-CN.md)
 
 Skyward is a recovery written in Rust, from scratch.
 
+> ### PJH110 unofficial fork
+>
+> This repository is an unofficial fork of
+> [kirklin/skyward](https://github.com/kirklin/skyward) that adds support for the
+> OPPO Reno 11 5G (PJH110, MediaTek Dimensity 8200 / MT6896, ColorOS 16 / Android 16).
+> It is not affiliated with or endorsed by the upstream author.
+>
+> - **Experimental**: tested on PJH110 with a ColorOS 16 based 6.12 kernel and an
+>   unlocked bootloader. Flashing a custom `vendor_boot` image can brick the phone
+>   or erase all data — use at your own risk.
+> - PJH110 has no standalone `recovery.img` in its OTA package: its recovery ramdisk
+>   is the `recovery` fragment (type 2) of `vendor_boot.img`. `skyward-pack` detects
+>   vendor_boot v4, rebuilds only the recovery fragment and keeps the platform
+>   fragment, dtb, bootconfig and AVB footer format.
+> - Do not flash a PJH110 image to other models or reuse it across different system
+>   builds without rebuilding from that build's own stock `vendor_boot.img`; the
+>   platform fragment (kernel modules, fstab, dtb) has to match the system.
+> - Stock reference files, extracted firmware and OTA images are not included in this
+>   repository; extract them from your own firmware. See `devices/pjh110/README.md`.
+> - The PJH110 recovery build adds backlight-only fake sleep (`backlight_sleep`), root
+>   adb properties, a Trustonic `mcDriverDaemon` service for KeyMint/Gatekeeper data
+>   decryption, and an auto-detecting binder parcel header (`RECO` / `SYST`). The
+>   upstream CI workflow builds every `devices/*.toml`; `devices/pjh110.toml` has no
+>   Xiaomi `[stock]` package URL, so its device job is intended for local builds.
+> - Building `skyward-pack` on Windows needs WSL/Linux because the host crates use
+>   Unix APIs; Android builds need NDK r29 and the Rust toolchain in
+>   `rust-toolchain.toml`. For a 64 MiB `vendor_boot` partition the full MiSans
+>   typeface may not fit; subset it or omit unused glyphs when packing.
+
 <p align="center">
   <img src="assets/home.png" width="30%" alt="Home">
   <img src="assets/settings-dark.png" width="30%" alt="Settings in dark mode">
@@ -112,6 +141,7 @@ waits to be merged, super and the logical partitions in it are not flashed.
 | Xiaomi 13 Ultra | `ishtar` | OS3.0.308.0.WMACNXM (Android 16) |
 | REDMI K60 Pro | `socrates` | OS4.0.0.24.XMKCNXM (Android 17) |
 | Xiaomi 15 Pro | `haotian` | OS3.0.309.0.WOBCNXM (Android 16) |
+| OPPO Reno 11 5G (unofficial fork) | `pjh110` | ColorOS 16 (Android 16, local build) |
 
 ### 🚧 Under construction
 

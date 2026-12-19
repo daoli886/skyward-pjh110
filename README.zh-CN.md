@@ -6,6 +6,31 @@
 
 Skyward 是使用 Rust 编写的 recovery，从零开始编写。
 
+> ### PJH110 非官方分支说明
+>
+> 本仓库是 [kirklin/skyward](https://github.com/kirklin/skyward) 的非官方分支，增加了
+> OPPO Reno 11 5G（PJH110，天玑 8200 / MT6896，ColorOS 16 / Android 16）的适配。
+> 与原项目作者无关，也未获得其官方认可。
+>
+> - **实验性**：在 PJH110、基于 ColorOS 16 的 6.12 内核和已解锁 bootloader 上测试。
+>   刷入自定义 `vendor_boot` 镜像可能导致手机变砖或数据全部丢失，风险自负。
+> - PJH110 的 OTA 包中没有独立的 `recovery.img`，其 recovery ramdisk 位于
+>   `vendor_boot.img` 的 `recovery` fragment（type 2）。`skyward-pack` 会识别
+>   vendor_boot v4，只重建 recovery fragment，并保留 platform fragment、dtb、
+>   bootconfig 和 AVB footer 格式。
+> - 不要把 PJH110 镜像刷到其他机型，也不要直接复用到不同系统版本的构建上；必须用
+>   对应系统自己的原厂 `vendor_boot.img` 重新打包，platform fragment（内核模块、
+>   fstab、dtb）必须与系统匹配。
+> - 本仓库不包含原厂参考文件、解包出的固件或 OTA 镜像，请从自己的固件中提取；详见
+>   `devices/pjh110/README.md`。
+> - PJH110 的 recovery 适配包含背光伪息屏（`backlight_sleep`）、root adb 属性、用于
+>   KeyMint/Gatekeeper 解密的 Trustonic `mcDriverDaemon` 服务，以及自动探测 `RECO`/`SYST`
+>   binder parcel header 的逻辑。上游 CI 会为所有 `devices/*.toml` 构建镜像；
+>   `devices/pjh110.toml` 没有小米的 `[stock]` 包地址，因此它的设备构建任务仅用于本地构建。
+> - 在 Windows 上构建 `skyward-pack` 需要 WSL/Linux（宿主机 crate 使用了 Unix API）；
+>   Android 构建需要 NDK r29 与 `rust-toolchain.toml` 指定的 Rust 工具链。64 MiB
+>   `vendor_boot` 分区放不下完整 MiSans 字体时，需要做字形子集或裁剪未使用字形。
+
 <p align="center">
   <img src="assets/home.png" width="30%" alt="首页">
   <img src="assets/settings-dark.png" width="30%" alt="深色模式下的设置">
@@ -92,6 +117,7 @@ Skyward 是使用 Rust 编写的 recovery，从零开始编写。
 | 小米 13 Ultra | `ishtar` | OS3.0.308.0.WMACNXM（Android 16） |
 | REDMI K60 Pro | `socrates` | OS4.0.0.24.XMKCNXM（Android 17） |
 | 小米 15 Pro | `haotian` | OS3.0.309.0.WOBCNXM（Android 16） |
+| OPPO Reno 11 5G（非官方分支） | `pjh110` | ColorOS 16（Android 16，本地构建） |
 
 ### 🚧 施工中
 
