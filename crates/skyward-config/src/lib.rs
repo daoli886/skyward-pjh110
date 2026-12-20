@@ -885,7 +885,7 @@ mod tests {
         assert_eq!(wlan.writes, [Write { path: "/dev/wmtWifi".into(), value: "1".into() }]);
         assert_eq!(wlan.interface, "wlan0");
         assert_eq!(wlan.supplicant, "/vendor/bin/hw/wpa_supplicant");
-        assert_eq!(wlan.libraries, ["/vendor/lib64", "/system/lib64"]);
+        assert_eq!(wlan.libraries, ["/system/lib64", "/vendor/lib64"]);
         assert_eq!(wlan.service, "android.hardware.wifi.supplicant.ISupplicant/default");
         assert_eq!(wlan.probe, "http://connect.rom.miui.com/generate_204");
         let paths: Vec<&str> = cfg.services.iter().map(|s| s.path.as_str()).collect();

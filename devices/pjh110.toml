@@ -181,12 +181,15 @@ paths = ["/dev/wmtWifi"]
 # switched on "1" is written to /dev/wmtWifi, which powers the chip after
 # wlan_assistant has handed it the NVRAM, downloads firmware loaded from
 # /vendor/firmware and makes wlan0. wpa_supplicant is the ColorOS AIDL
-# binary; its libraries are in /vendor/lib64 and /system/lib64.
+# binary: /system/lib64 comes first so the system libbinder behind
+# libbinder_ndk is used for its AIDL service (the vendor copy would send
+# VNDR parcels to the system service manager); /vendor/lib64 supplies libnl,
+# the Oplus AIDL libraries and the rest.
 [wlan]
 modules = ["rfkill", "wlan_drv_gen4m_6895"]
 writes = [{ path = "/dev/wmtWifi", value = "1" }]
 interface = "wlan0"
 supplicant = "/vendor/bin/hw/wpa_supplicant"
-libraries = ["/vendor/lib64", "/system/lib64"]
+libraries = ["/system/lib64", "/vendor/lib64"]
 service = "android.hardware.wifi.supplicant.ISupplicant/default"
 probe = "http://connect.rom.miui.com/generate_204"
