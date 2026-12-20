@@ -1854,7 +1854,13 @@ impl<'a> Pages<'a> {
             && let Err(e) = skyward_sys::usb::switch(skyward_sys::usb::resting(), USB_TIMEOUT)
         {
             skyward_sys::kmsg(&format!("the port did not take file transfer: {e:#}"))?;
-            self.app.report(&format!("{e:#}"), monotonic_ms());
+            if let Some(t) = self.transfer.take()
+                && let Err(stop) = t.stop(true)
+            {
+                skyward_sys::kmsg(&format!("file transfer did not stop cleanly: {stop:#}"))?;
+            }
+            let why = skyward_ui::fmt::transfer_failed(self.app.state.lang, &format!("{e:#}"));
+            self.app.file_transfer_failed(false, &why, monotonic_ms());
         }
         if let Some(slot) = self.info.slot {
             let standing = skyward_vab::standing(slot)?;
@@ -3610,12 +3616,17 @@ impl Pages<'_> {
         match (on, self.transfer.take()) {
             (true, None) => match Transfer::start(self.cfg, &self.info, self.app.state.zone()) {
                 Ok(t) => {
-                    self.transfer = Some(t);
                     if rests
                         && let Err(e) = skyward_sys::usb::switch(skyward_sys::usb::resting(), USB_TIMEOUT)
                     {
                         skyward_sys::kmsg(&format!("the port did not take file transfer: {e:#}"))?;
-                        self.app.report(&format!("{e:#}"), now);
+                        if let Err(stop) = t.stop(true) {
+                            skyward_sys::kmsg(&format!("file transfer did not stop cleanly: {stop:#}"))?;
+                        }
+                        let why = skyward_ui::fmt::transfer_failed(self.app.state.lang, &format!("{e:#}"));
+                        self.app.file_transfer_failed(false, &why, now);
+                    } else {
+                        self.transfer = Some(t);
                     }
                 }
                 Err(e) => {

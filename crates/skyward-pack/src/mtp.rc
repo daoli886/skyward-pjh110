@@ -2,6 +2,13 @@
 # while it is off. Skyward serves the function itself; once it has written
 # the descriptors it sets sys.usb.ffs.mtp.ready, and init binds the
 # function, beside adbd's once adbd is ready too.
+#
+# Recovery has no system USB daemon to set this property; making 0 its
+# default lets the mtp,adb rule below start adbd again after the switch
+# through none stopped it.
+on init
+    setprop sys.usb.config_disable 0
+
 on fs && property:sys.usb.configfs=1
     mkdir /config/usb_gadget/g1/functions/ffs.mtp
     mkdir /dev/usb-ffs/mtp 0770 root root

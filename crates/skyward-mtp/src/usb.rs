@@ -25,8 +25,10 @@ const EP_OUT: &str = "/dev/usb-ffs/mtp/ep2";
 const EP_EVENT: &str = "/dev/usb-ffs/mtp/ep3";
 
 /// How much one transfer of a file moves: two of these take turns, one on
-/// the bus while the other is read from the file or written to it.
-const CHUNK: usize = 1 << 20;
+/// the bus while the other is read from the file or written to it. Android's
+/// own MTP stack uses these 16 KiB requests; MediaTek's mtu3 FunctionFS
+/// rejects larger single AIO requests with EOPNOTSUPP.
+const CHUNK: usize = 16 << 10;
 
 /// What a command is read into; one is a single short packet.
 const COMMAND_MAX: usize = 512;

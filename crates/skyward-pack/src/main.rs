@@ -68,10 +68,10 @@ enum Cmd {
         /// The monospaced typeface's licence, which goes with it.
         #[arg(long)]
         mono_license: PathBuf,
-        /// Isolate the stock USB stack for bring-up: leave out Skyward's
-        /// mtp.rc, disable OPPO's phoenix_recovery helper, remove critical
-        /// and reboot_on_failure from the recovery services, and keep adbd
-        /// as root on adb through prop.default.
+        /// Isolate the stock recovery helpers for bring-up: disable OPPO's
+        /// phoenix_recovery helper, remove critical and reboot_on_failure
+        /// from the recovery services, and keep adbd as root on adb through
+        /// prop.default. Skyward's file transfer rules are still added.
         #[arg(long)]
         isolate_usb: bool,
         /// Display bring-up: write 2048 to the OPPO/MediaTek backlight nodes
@@ -318,12 +318,9 @@ fn skyward_ramdisk(rd: &mut Ramdisk, stock: &Path, files: &RamdiskFiles, bring_u
         rd.add(paths::TASK_PROFILES, 0o644, TASK_PROFILES.to_vec())?;
     }
     if bring_up.isolate_usb {
-        // The stock USB rules stay alone: Skyward's mtp.rc is left out,
-        // because it also writes the configfs gadget and sys.usb.config.
         isolate_stock_services(rd)?;
-    } else {
-        rd.add(paths::MTP_RC, 0o644, MTP_RC.to_vec())?;
     }
+    rd.add(paths::MTP_RC, 0o644, MTP_RC.to_vec())?;
     // Rewrite every property file in this ramdisk (prop.default and
     // system/build.prop both set ro.* in recovery; init loads build.prop
     // after prop.default, so touching only prop.default never took effect).
@@ -494,7 +491,7 @@ fn patch_recovery_boot_writes(rd: &mut Ramdisk) -> Result<()> {
     Ok(())
 }
 
-/// For bring-up, keep the stock recovery's USB stack to adbd alone: OPPO's
+/// For bring-up, isolate the stock recovery helpers: OPPO's
 /// `phoenix_recovery` helper is disabled and its `start` line commented
 /// out, and `critical`/`reboot_on_failure` are taken off the `recovery`
 /// and `phoenix_recovery` service blocks so a crashing Skyward cannot take
