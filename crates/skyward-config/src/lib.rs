@@ -878,7 +878,7 @@ mod tests {
         assert_eq!(cfg.device.os_version_prop, "ro.build.version.ota");
         assert_eq!((cfg.display.width, cfg.display.height, cfg.display.density), (1080, 2412, 480));
         assert!(cfg.display.backlight_sleep);
-        assert_eq!(cfg.modules.load, ["rfkill", "wlan_drv_gen4m_6895"]);
+        assert_eq!(cfg.modules.load, ["bluetooth", "wlan_drv_gen4m_6895", "bt_drv_6895"]);
         assert_eq!(cfg.partitions.mounted, ["nvdata"]);
         let wlan = cfg.wlan.expect("PJH110 WLAN is described");
         assert_eq!(wlan.modules, ["rfkill", "wlan_drv_gen4m_6895"]);
@@ -894,7 +894,7 @@ mod tests {
             ["/vendor/bin/mcDriverDaemon", "/vendor/bin/conninfra_loader", "/vendor/bin/nvram_daemon", "/vendor/bin/wlan_assistant"]
         );
         let daemon = &cfg.services[3];
-        assert_eq!((daemon.user.as_deref(), &daemon.groups[..]), (Some("wifi"), &["wifi".to_string(), "system".into(), "gps".into(), "inet".into()][..]));
+        assert_eq!((daemon.user.as_deref(), &daemon.groups[..]), (Some("wifi"), &["wifi".to_string(), "system".into()][..]));
         assert_eq!(cfg.owners.len(), 1);
         assert_eq!(cfg.owners[0].paths, ["/dev/wmtWifi"]);
     }

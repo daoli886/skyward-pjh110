@@ -40,12 +40,14 @@ backlight_sleep = true
 [modules]
 # First-stage init in the vendor_boot recovery fragment already loads
 # modules.load.recovery (222 modules, incl. the oplus_bsp_tp_* and panel
-# drivers) from the vendor_boot ramdisk's /lib/modules. rfkill (system_dlkm)
-# comes first so cfg80211 links; wlan_drv_gen4m_6895 pulls in conninfra, wmt,
-# cfg80211, connfem and ccci from vendor_dlkm. Loading wlan_drv at startup
-# registers its NVRAM buffer handlers with wmt before wlan_assistant runs.
+# drivers) from the vendor_boot ramdisk's /lib/modules. bluetooth (system_dlkm)
+# brings rfkill and the HCI core bt_drv needs; wlan_drv_gen4m_6895 pulls in
+# conninfra, wmt, cfg80211, connfem and ccci from vendor_dlkm. bt_drv_6895
+# registers the Bluetooth calibration callbacks with conninfra, so when
+# wlan_assistant hands the Wi-Fi NVRAM to wlan_drv and wlan_drv registers its
+# callbacks, conninfra runs the shared pre-calibration before Wi-Fi powers on.
 sources = ["vendor_boot", "vendor_dlkm", "vendor", "system_dlkm"]
-load = ["rfkill", "wlan_drv_gen4m_6895"]
+load = ["bluetooth", "wlan_drv_gen4m_6895", "bt_drv_6895"]
 
 # nvdata holds the Wi-Fi NVRAM (APCFG/APRDEB/WIFI) that nvram_daemon reads
 # and wlan_assistant writes to /dev/wmtWifi. It is not mounted in recovery
@@ -162,7 +164,9 @@ oneshot = true
 path = "/vendor/bin/wlan_assistant"
 libraries = ["/vendor/lib64", "/system/lib64"]
 user = "wifi"
-groups = ["wifi", "system", "gps", "inet"]
+# The group file names no inet or gps account; system lets it read the
+# root:system WIFI NVRAM file in nvdata, and wifi owns /dev/wmtWifi.
+groups = ["wifi", "system"]
 
 # Stock ueventd gives the wmt Wi-Fi character device to wifi; helpers and
 # wlan_assistant open it as that account.
