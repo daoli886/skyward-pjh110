@@ -39,7 +39,7 @@ Skyward is a recovery written in Rust, from scratch.
 <p align="center">
   <img src="assets/home.png" width="30%" alt="Home">
   <img src="assets/settings-dark.png" width="30%" alt="Settings in dark mode">
-  <img src="assets/time-zone.png" width="30%" alt="Time zone">
+  <img src="assets/language.png" width="30%" alt="Language">
 </p>
 
 ## Features

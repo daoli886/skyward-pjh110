@@ -35,7 +35,7 @@ Skyward 是使用 Rust 编写的 recovery，从零开始编写。
 <p align="center">
   <img src="assets/home.png" width="30%" alt="首页">
   <img src="assets/settings-dark.png" width="30%" alt="深色模式下的设置">
-  <img src="assets/time-zone.png" width="30%" alt="时区">
+  <img src="assets/language.png" width="30%" alt="语言">
 </p>
 
 ## 功能
