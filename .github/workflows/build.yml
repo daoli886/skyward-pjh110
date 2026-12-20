@@ -97,11 +97,26 @@ jobs:
         env:
           DEVICE: ${{ inputs.device }}
         run: |
+          # A device is built here only where its configuration names a stock
+          # build with its full update package. Devices without one, such as
+          # pjh110 whose recovery lives in vendor_boot and is built locally
+          # from the phone's own image, are not part of the matrix.
+          has_stock() {
+            python3 -c 'import sys, tomllib; sys.exit(0 if "stock" in tomllib.load(open(sys.argv[1], "rb")) else 1)' "$1"
+          }
           if [ -n "$DEVICE" ]; then
             test -f "devices/$DEVICE.toml"
+            has_stock "devices/$DEVICE.toml" || { echo "::error::devices/$DEVICE.toml names no stock build this workflow can extract"; exit 1; }
             echo "devices=$(jq -nc --arg device "$DEVICE" '[$device]')" >> "$GITHUB_OUTPUT"
           else
-            echo "devices=$(basename -s .toml devices/*.toml | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+            devices=$(
+              for config in devices/*.toml; do
+                if has_stock "$config"; then
+                  basename -s .toml "$config"
+                fi
+              done | jq -R . | jq -sc .
+            )
+            echo "devices=$devices" >> "$GITHUB_OUTPUT"
           fi
 
   recovery:
@@ -197,6 +212,8 @@ jobs:
         run: |
           zips=()
           for config in devices/*.toml; do
+            # Devices without a stock package are not built by this workflow.
+            python3 -c 'import sys, tomllib; sys.exit(0 if "stock" in tomllib.load(open(sys.argv[1], "rb")) else 1)' "$config" || continue
             device=$(basename "$config" .toml)
             model=$(python3 -c 'import sys, tomllib; print(tomllib.load(open(sys.argv[1], "rb"))["device"]["model"])' "$config")
             zip=$(ls images/skyward-"$GITHUB_REF_NAME"-"$device"-*.zip)

@@ -12,6 +12,7 @@ pub(crate) fn header() -> i32 {
     HEADER.load(Ordering::Relaxed)
 }
 
+#[cfg(target_os = "android")]
 pub(crate) fn set_header(value: i32) {
     HEADER.store(value, Ordering::Relaxed);
 }

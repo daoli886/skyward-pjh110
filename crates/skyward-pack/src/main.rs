@@ -153,6 +153,15 @@ fn main() -> Result<()> {
             // as MediaTek's Android 16 builds are, carry no recovery
             // partition image: the recovery fragment is rebuilt in place and
             // the whole vendor_boot partition is written out.
+            let files = RamdiskFiles {
+                binary: &binary,
+                system_init: &system_init,
+                config: &config,
+                font: &font,
+                mono: &mono,
+                mono_license: &mono_license,
+            };
+            let bring_up = BringUp { isolate_usb, display_test };
             if stock_bytes.starts_with(b"VNDRBOOT") {
                 let mut vb = vendor_boot::VendorBoot::read(&stock_bytes).with_context(|| format!("read {}", stock.display()))?;
                 let index = vb
@@ -166,14 +175,14 @@ fn main() -> Result<()> {
                 for i in 0..vb.fragments.len() {
                     let mut rd = Ramdisk::decode(&vb.fragments[i].data)?;
                     if i == index {
-                        skyward_ramdisk(&mut rd, &stock, &binary, &system_init, &config, &font, &mono, &mono_license, isolate_usb, display_test)?;
+                        skyward_ramdisk(&mut rd, &stock, &files, bring_up)?;
                         vb.fragments[i].data = rd.encode()?;
                     } else {
                         let mut changed = false;
                         changed |= patch_adbd_service(&mut rd)?;
                         let props = rewrite_props(&mut rd)?;
                         changed |= props > 0;
-                        if isolate_usb {
+                        if bring_up.isolate_usb {
                             changed |= isolate_stock_services(&mut rd)?;
                         }
                         if changed {
@@ -199,7 +208,7 @@ fn main() -> Result<()> {
             }
             let mut img = BootImage::read(&stock)?;
             let mut rd = Ramdisk::decode(&img.ramdisk)?;
-            skyward_ramdisk(&mut rd, &stock, &binary, &system_init, &config, &font, &mono, &mono_license, isolate_usb, display_test)?;
+            skyward_ramdisk(&mut rd, &stock, &files, bring_up)?;
             img.ramdisk = rd.encode()?;
             let bytes = img.to_bytes()?;
             write(&out, &img, &avb::footed(&bytes, "recovery", size, &Sha256::digest(&bytes), rollback_index)?)
@@ -263,28 +272,34 @@ fn partition_size(bytes: &[u8], stock: &Path) -> Result<usize> {
     Ok(bytes.len())
 }
 
+/// The files Skyward packs into the recovery ramdisk.
+struct RamdiskFiles<'a> {
+    binary: &'a [u8],
+    system_init: &'a [u8],
+    config: &'a [u8],
+    font: &'a [u8],
+    mono: &'a [u8],
+    mono_license: &'a [u8],
+}
+
+/// Bring-up switches for the image being packed.
+#[derive(Clone, Copy)]
+struct BringUp {
+    isolate_usb: bool,
+    display_test: bool,
+}
+
 /// Turn a stock recovery ramdisk into Skyward's: the recovery service and
 /// the commands that stand for it, the files Skyward reads, the init rules
 /// of its file transfer, and the properties that let adbd in as root
 /// without authorization on an unlocked phone.
-fn skyward_ramdisk(
-    rd: &mut Ramdisk,
-    stock: &Path,
-    binary: &[u8],
-    system_init: &[u8],
-    config: &[u8],
-    font: &[u8],
-    mono: &[u8],
-    mono_license: &[u8],
-    isolate_usb: bool,
-    display_test: bool,
-) -> Result<()> {
+fn skyward_ramdisk(rd: &mut Ramdisk, stock: &Path, files: &RamdiskFiles, bring_up: BringUp) -> Result<()> {
     // A stock recovery ramdisk has no third-party tree; refuse to build
     // on top of another custom recovery.
     if let Some(e) = rd.entries.iter().find(|e| e.name == "FFiles" || e.name.starts_with("twres")) {
         anyhow::bail!("{} holds {}, which is not a stock recovery", stock.display(), e.name);
     }
-    rd.replace(paths::RECOVERY, binary.to_vec())?;
+    rd.replace(paths::RECOVERY, files.binary.to_vec())?;
     // Install scripts look for the commands a stock recovery lacks
     // among its programs, and its unzip there too, a link to ziptool
     // until it points here; the recovery binary is each of them.
@@ -292,17 +307,17 @@ fn skyward_ramdisk(
     for command in paths::COMMANDS {
         rd.link(command, recovery)?;
     }
-    rd.add(paths::SYSTEM_INIT, 0o755, system_init.to_vec())?;
-    rd.add(paths::CONFIG, 0o644, config.to_vec())?;
-    rd.add(paths::FONT, 0o644, font.to_vec())?;
-    rd.add(paths::MONO, 0o644, mono.to_vec())?;
-    rd.add(paths::MONO_LICENSE, 0o644, mono_license.to_vec())?;
+    rd.add(paths::SYSTEM_INIT, 0o755, files.system_init.to_vec())?;
+    rd.add(paths::CONFIG, 0o644, files.config.to_vec())?;
+    rd.add(paths::FONT, 0o644, files.font.to_vec())?;
+    rd.add(paths::MONO, 0o644, files.mono.to_vec())?;
+    rd.add(paths::MONO_LICENSE, 0o644, files.mono_license.to_vec())?;
     // A stock ramdisk may run logd without any scheduling profiles,
     // and logd stops as soon as it cannot find the one it asks for.
     if rd.find(paths::TASK_PROFILES).is_none() {
         rd.add(paths::TASK_PROFILES, 0o644, TASK_PROFILES.to_vec())?;
     }
-    if isolate_usb {
+    if bring_up.isolate_usb {
         // The stock USB rules stay alone: Skyward's mtp.rc is left out,
         // because it also writes the configfs gadget and sys.usb.config.
         isolate_stock_services(rd)?;
@@ -317,7 +332,7 @@ fn skyward_ramdisk(
     println!("recovery fragment: rewrote {props} property file(s)");
     // Launch adbd as root in the su domain, with the adbd socket kept.
     patch_adbd_service(rd)?;
-    if display_test {
+    if bring_up.display_test {
         patch_recovery_boot_writes(rd)?;
     }
     Ok(())
@@ -376,11 +391,11 @@ fn rewrite_props(rd: &mut Ramdisk) -> Result<usize> {
                 if BUILD_VERSION.contains(&key.as_str()) {
                     continue;
                 }
-                if let Some((k, v)) = PROP_OVERRIDES.iter().find(|(k, _)| *k == key) {
-                    if !seen.contains(k) {
-                        out.push_str(&format!("{k}={v}\n"));
-                        seen.push(k);
-                    }
+                if let Some((k, v)) = PROP_OVERRIDES.iter().find(|(k, _)| *k == key)
+                    && !seen.contains(k)
+                {
+                    out.push_str(&format!("{k}={v}\n"));
+                    seen.push(k);
                 }
                 continue;
             }
@@ -544,6 +559,7 @@ const TASK_PROFILES: &[u8] = include_bytes!("task_profiles.json");
 const MTP_RC: &[u8] = include_bytes!("mtp.rc");
 
 /// A property file without the lines that set any of `names`.
+#[cfg(test)]
 fn without(props: &[u8], names: &[&str]) -> Vec<u8> {
     let mut out = Vec::with_capacity(props.len());
     for line in props.split_inclusive(|b| *b == b'\n') {

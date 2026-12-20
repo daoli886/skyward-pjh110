@@ -28,8 +28,9 @@ Skyward is a recovery written in Rust, from scratch.
 > - The PJH110 recovery build adds backlight-only fake sleep (`backlight_sleep`), root
 >   adb properties, a Trustonic `mcDriverDaemon` service for KeyMint/Gatekeeper data
 >   decryption, and an auto-detecting binder parcel header (`RECO` / `SYST`). The
->   upstream CI workflow builds every `devices/*.toml`; `devices/pjh110.toml` has no
->   Xiaomi `[stock]` package URL, so its device job is intended for local builds.
+>   upstream CI workflow builds the `devices/*.toml` entries that carry a `[stock]`
+>   package; `devices/pjh110.toml` has no `[stock]` package URL, so CI skips it and the
+>   PJH110 image is built locally from the phone's own stock `vendor_boot.img`.
 > - Building `skyward-pack` on Windows needs WSL/Linux because the host crates use
 >   Unix APIs; Android builds need NDK r29 and the Rust toolchain in
 >   `rust-toolchain.toml`. For a 64 MiB `vendor_boot` partition the full MiSans

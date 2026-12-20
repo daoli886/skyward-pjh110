@@ -25,8 +25,9 @@ Skyward 是使用 Rust 编写的 recovery，从零开始编写。
 >   `devices/pjh110/README.md`。
 > - PJH110 的 recovery 适配包含背光伪息屏（`backlight_sleep`）、root adb 属性、用于
 >   KeyMint/Gatekeeper 解密的 Trustonic `mcDriverDaemon` 服务，以及自动探测 `RECO`/`SYST`
->   binder parcel header 的逻辑。上游 CI 会为所有 `devices/*.toml` 构建镜像；
->   `devices/pjh110.toml` 没有小米的 `[stock]` 包地址，因此它的设备构建任务仅用于本地构建。
+>   binder parcel header 的逻辑。上游 CI 会为带 `[stock]` 包地址的 `devices/*.toml` 构建镜像；
+>   `devices/pjh110.toml` 没有 `[stock]` 包地址，CI 会跳过它，PJH110 镜像需用手机自己的原厂
+>   `vendor_boot.img` 在本地构建。
 > - 在 Windows 上构建 `skyward-pack` 需要 WSL/Linux（宿主机 crate 使用了 Unix API）；
 >   Android 构建需要 NDK r29 与 `rust-toolchain.toml` 指定的 Rust 工具链。64 MiB
 >   `vendor_boot` 分区放不下完整 MiSans 字体时，需要做字形子集或裁剪未使用字形。
