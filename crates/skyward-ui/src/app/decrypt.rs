@@ -231,10 +231,16 @@ impl App {
         }
     }
 
-    /// Open the data partition, the decrypt page saying so meanwhile.
-    pub(super) fn open_data(&mut self) -> Vec<Effect> {
+    /// The data partition is being opened, as it is when the decrypt page
+    /// opens it or when the recovery opens it by itself as it starts.
+    pub fn data_opening(&mut self) {
         self.state.data = Data::Opening;
         self.refresh();
+    }
+
+    /// Open the data partition, the decrypt page saying so meanwhile.
+    pub(super) fn open_data(&mut self) -> Vec<Effect> {
+        self.data_opening();
         vec![Effect::OpenData]
     }
 

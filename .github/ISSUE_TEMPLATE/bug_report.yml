@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        Write the title in English, as `codename (Model): what goes wrong`, for example `pandora (Xiaomi 17 Pro): WLAN stays at "turning on"`. If your phone is not in the [supported devices](https://github.com/kirklin/skyward#supported-devices), open a **Device support** issue instead.
+        Write the title in English, as `codename (Model): what goes wrong`, for example `PJH110 (OPPO Reno 11 5G): WLAN stays at "turning on"`. If your phone is not in the [supported devices](https://github.com/kirklin/skyward#supported-devices), open a **Device support** issue instead.
 
-        标题请用英文，格式为 `codename (Model): what goes wrong`，例如 `pandora (Xiaomi 17 Pro): WLAN stays at "turning on"`。如果你的手机不在[支持的机型](https://github.com/kirklin/skyward/blob/main/README.zh-CN.md#支持的机型)里，请改用 **Device support**。
+        标题请用英文，格式为 `codename (Model): what goes wrong`，例如 `PJH110 (OPPO Reno 11 5G): WLAN stays at "turning on"`。如果你的手机不在[支持的机型](https://github.com/kirklin/skyward/blob/main/README.zh-CN.md#支持的机型)里，请改用 **Device support**。
   - type: input
     id: phone
     attributes:
@@ -16,7 +16,7 @@ body:
       description: |
         The model and its codename. `adb shell getprop ro.product.device` prints the codename.
         型号和代号。代号可以用 `adb shell getprop ro.product.device` 查看。
-      placeholder: Xiaomi 17 Pro (pandora)
+      placeholder: OPPO Reno 11 5G (PJH110)
     validations:
       required: true
   - type: input

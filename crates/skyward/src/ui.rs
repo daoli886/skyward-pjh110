@@ -1864,6 +1864,18 @@ impl<'a> Pages<'a> {
             }
             self.app.set_update(standing);
         }
+        // Open the data partition as the recovery starts, without waiting
+        // for the decrypt page to be entered: the files open as far as they
+        // open with nothing a user knows, and where a user's own files wait
+        // on their screen lock the decrypt page asks for it when opened.
+        // Work the system asked for opens what it needs on its own.
+        if matches!(&self.request.work, Work::Menu)
+            && self.decryptor.is_none()
+            && matches!(self.app.state.data, Data::Closed)
+        {
+            self.app.data_opening();
+            self.decryptor = Some(Decryptor::start(decrypt::Job::Open)?);
+        }
         // Without the bundle of the vendor interface's libraries the
         // supplicant does not start, and the WLAN page says why. The WLAN
         // comes on where its switch was left on at the start before, and

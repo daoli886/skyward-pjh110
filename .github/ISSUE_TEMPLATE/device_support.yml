@@ -26,7 +26,7 @@ body:
       description: |
         The brand, model and codename. `adb shell getprop ro.product.device` prints the codename.
         品牌、型号和代号。代号可以用 `adb shell getprop ro.product.device` 查看。
-      placeholder: Xiaomi 17 Max (byron)
+      placeholder: OPPO Reno 11 5G (PJH110)
     validations:
       required: true
   - type: input
@@ -43,7 +43,7 @@ body:
       description: |
         The system version you want Skyward for, usually the one the phone runs.
         希望 Skyward 支持的系统版本，通常就是手机正在运行的版本。
-      placeholder: OS4.0.3.0.XAFCNXM, Android 17
+      placeholder: ColorOS 16 (Android 16)
     validations:
       required: true
   - type: input
@@ -53,7 +53,7 @@ body:
       description: |
         A download link to the official full package of that system version, the one that holds the whole system, such as a zip named `…-ota_full-…`. Skyward is made from the stock recovery in it.
         这个系统版本的官方完整包下载链接，也就是包含整个系统的刷机包，例如文件名中带 `ota_full` 的 zip。Skyward 由其中的原厂 recovery 改成。
-      placeholder: https://…/byron-ota_full-OS4.0.3.0.XAFCNXM-user-17.0-….zip
+      placeholder: https://…/pjh110-ota_full-OS16.0-user-16.0-….zip
     validations:
       required: true
   - type: dropdown

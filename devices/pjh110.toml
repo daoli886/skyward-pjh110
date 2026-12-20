@@ -3,21 +3,19 @@
 # dynamic partitions.
 #
 # Built from the PJH110 full OTA V16.0.3.500 (PJH110_11.F.11_2110,
-# security patch 2026-02-01). Unlike the Xiaomi devices this tree was first
-# written for, PJH110 has no recovery image in its update package: the
-# recovery ramdisk is the "recovery" fragment (type 2) of vendor_boot.img,
-# beside the platform fragment, and the bootloader loads it from there.
-# See devices/pjh110/ for the files extracted from the stock images.
+# security patch 2026-02-01). PJH110 has no recovery image in its update
+# package: the recovery ramdisk is the "recovery" fragment (type 2) of
+# vendor_boot.img, beside the platform fragment, and the bootloader loads it
+# from there. See devices/pjh110/ for the files extracted from the stock images.
 #
-# This first version aims only at: booting Skyward, root adb shell without
-# authorization, and fastbootd. Display works through the generic KMS
-# path; touch, vibration, WLAN and /data decryption are left at their
-# minimal compatibility settings.
+# Recovery adapts root adb, the generic KMS display with backlight-only
+# sleep, touch and vibration, MediaTek WLAN (conninfra, wmt and gen4m),
+# Trustonic-backed /data decryption and fastbootd.
 
 [device]
-codename = "pjh110"
+# Shown under the market name on the home page and in the About page.
+codename = "PJH110"
 brand = "OPPO"
-# All-caps model codename shown on Skyward's pages.
 model = "PJH110"
 ab = true
 soc = { hans = "MediaTek 天玑 8200", hant = "MediaTek 天璣 8200", en = "MediaTek Dimensity 8200" }
@@ -42,11 +40,18 @@ backlight_sleep = true
 [modules]
 # First-stage init in the vendor_boot recovery fragment already loads
 # modules.load.recovery (222 modules, incl. the oplus_bsp_tp_* and panel
-# drivers) from the vendor_boot ramdisk's /lib/modules. Nothing extra is
-# forced here for the minimal build; the touch driver can be added later
-# from devices/pjh110/modules.load.recovery once the panel variant is known.
+# drivers) from the vendor_boot ramdisk's /lib/modules. rfkill (system_dlkm)
+# comes first so cfg80211 links; wlan_drv_gen4m_6895 pulls in conninfra, wmt,
+# cfg80211, connfem and ccci from vendor_dlkm. Loading wlan_drv at startup
+# registers its NVRAM buffer handlers with wmt before wlan_assistant runs.
 sources = ["vendor_boot", "vendor_dlkm", "vendor", "system_dlkm"]
-load = []
+load = ["rfkill", "wlan_drv_gen4m_6895"]
+
+# nvdata holds the Wi-Fi NVRAM (APCFG/APRDEB/WIFI) that nvram_daemon reads
+# and wlan_assistant writes to /dev/wmtWifi. It is not mounted in recovery
+# by default.
+[partitions]
+mounted = ["nvdata"]
 
 # Trustonic TEE daemon needed by the KeyMint and Gatekeeper HALs on PJH110.
 # Stock vendor tee.rc starts mobicore in post-fs and gatekeeper.rc waits for
@@ -132,3 +137,52 @@ libraries = ["/vendor/lib64", "/system/lib64"]
 user = "system"
 groups = ["system"]
 ready_property = "ro.vendor.trustonic.ready"
+
+# MediaTek connectivity loader: probes the connsys chip and sets the chip id
+# and vendor.connsys.driver.ready properties the WLAN driver and user-space
+# helpers expect before the chip is powered on. It runs once and exits.
+[[service]]
+path = "/vendor/bin/conninfra_loader"
+libraries = ["/vendor/lib64", "/system/lib64"]
+oneshot = true
+
+# Stock nvram_daemon runs once after conninfra_loader: it waits for
+# vendor.connsys.driver.ready and the Wi-Fi a-die chip id, then publishes
+# vendor.service.wifi_nvram and vendor.service.nvram_init, which
+# wlan_assistant waits for before it sends the Wi-Fi NVRAM to /dev/wmtWifi.
+[[service]]
+path = "/vendor/bin/nvram_daemon"
+libraries = ["/vendor/lib64", "/system/lib64"]
+oneshot = true
+
+# Stock wlan_assistant (init.wlan_drv.rc) writes the NVRAM from nvdata to
+# /dev/wmtWifi as wifi and watches the files for changes; the driver's NVRAM
+# handler registers the WLAN probe callback with wmt when it receives it.
+[[service]]
+path = "/vendor/bin/wlan_assistant"
+libraries = ["/vendor/lib64", "/system/lib64"]
+user = "wifi"
+groups = ["wifi", "system", "gps", "inet"]
+
+# Stock ueventd gives the wmt Wi-Fi character device to wifi; helpers and
+# wlan_assistant open it as that account.
+[[owners]]
+user = "wifi"
+group = "wifi"
+mode = 0o660
+paths = ["/dev/wmtWifi"]
+
+# MediaTek Wi-Fi on the MT6637 (connac2x) behind the MT6895/MT6896 conninfra:
+# the gen4m driver and its dependencies load at startup, and when Wi-Fi is
+# switched on "1" is written to /dev/wmtWifi, which powers the chip after
+# wlan_assistant has handed it the NVRAM, downloads firmware loaded from
+# /vendor/firmware and makes wlan0. wpa_supplicant is the ColorOS AIDL
+# binary; its libraries are in /vendor/lib64 and /system/lib64.
+[wlan]
+modules = ["rfkill", "wlan_drv_gen4m_6895"]
+writes = [{ path = "/dev/wmtWifi", value = "1" }]
+interface = "wlan0"
+supplicant = "/vendor/bin/hw/wpa_supplicant"
+libraries = ["/vendor/lib64", "/system/lib64"]
+service = "android.hardware.wifi.supplicant.ISupplicant/default"
+probe = "http://connect.rom.miui.com/generate_204"

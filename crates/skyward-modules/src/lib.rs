@@ -10,13 +10,19 @@ pub mod modprobe;
 /// partitions where they are mounted, and the kernel's own modules in
 /// system_dlkm, which it also keeps in one folder.
 pub fn source_dir(source: &str) -> Result<PathBuf> {
-    Ok(PathBuf::from(match source {
-        "vendor_boot" => "/lib/modules",
-        "vendor_dlkm" => "/vendor_dlkm/lib/modules",
-        "vendor" => "/vendor/lib/modules",
-        "system_dlkm" => "/system_dlkm/flatten/lib/modules",
+    Ok(match source {
+        "vendor_boot" => PathBuf::from("/lib/modules"),
+        "vendor_dlkm" => PathBuf::from("/vendor_dlkm/lib/modules"),
+        "vendor" => PathBuf::from("/vendor/lib/modules"),
+        "system_dlkm" => {
+            // Some systems flatten the kernel's modules under an extra
+            // folder, while MediaTek's Android 16 builds keep lib/modules
+            // at the top of the system_dlkm partition.
+            let flattened = PathBuf::from("/system_dlkm/flatten/lib/modules");
+            if flattened.is_dir() { flattened } else { PathBuf::from("/system_dlkm/lib/modules") }
+        }
         _ => bail!("unknown module source {source:?}"),
-    }))
+    })
 }
 
 /// Load `names` (module names without `.ko`) with their dependencies. Each

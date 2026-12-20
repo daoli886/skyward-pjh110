@@ -34,4 +34,4 @@ body:
       description: |
         Where the feature concerns one phone: its model and codename.
         如果这个功能只和某一款手机有关，请写上它的型号和代号。
-      placeholder: Xiaomi 17 Max (byron)
+      placeholder: OPPO Reno 11 5G (PJH110)

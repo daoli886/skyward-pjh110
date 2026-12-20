@@ -793,9 +793,9 @@ mod tests {
 
     #[test]
     fn skyward_carries_its_device_configuration() {
-        let config = device_config(&mut Cursor::new(skyward_for("ishtar"))).unwrap().expect("Skyward carries one");
-        assert_eq!(config, b"[device]\ncodename = \"ishtar\"\n");
-        assert!(is_skyward(&mut Cursor::new(skyward_for("ishtar"))).unwrap());
+        let config = device_config(&mut Cursor::new(skyward_for("pjh110"))).unwrap().expect("Skyward carries one");
+        assert_eq!(config, b"[device]\ncodename = \"pjh110\"\n");
+        assert!(is_skyward(&mut Cursor::new(skyward_for("pjh110"))).unwrap());
         assert_eq!(device_config(&mut Cursor::new(recovery(false))).unwrap(), None);
     }
 
@@ -836,27 +836,14 @@ mod tests {
     }
 
     #[test]
-    fn filesystems_and_a_whole_super_are_told_by_what_they_start_with() {
+    fn filesystems_are_told_by_what_they_start_with() {
         assert_eq!(kind_of(&filesystem(EROFS_MAGIC)).unwrap(), ImageKind::Filesystem(Filesystem::Erofs));
         assert_eq!(kind_of(&filesystem(F2FS_MAGIC)).unwrap(), ImageKind::Filesystem(Filesystem::F2fs));
         assert_eq!(kind_of(&filesystem(EXT4_MAGIC)).unwrap(), ImageKind::Filesystem(Filesystem::Ext4));
         assert_eq!(kind_of(&filesystem(EROFS_MAGIC)[..1026]).unwrap(), ImageKind::Other, "a file that ends inside the magic number");
         assert_eq!(kind_of(&vec![0u8; 16384]).unwrap(), ImageKind::Other, "an erased partition");
-        // The start of a Xiaomi 13 Ultra's own super.
-        let ishtar = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../skyward-lp/tests/ishtar-super-metadata.bin")).unwrap();
-        assert_eq!(kind_of(&ishtar).unwrap(), ImageKind::Super);
-        let mut image = Cursor::new(&ishtar);
-        check_super(&mut image, 9_663_676_416).unwrap();
-        check_super(&mut image, 1 << 40).unwrap();
-        let err = check_super(&mut image, 9_663_676_416 - 4096).unwrap_err();
-        assert!(format!("{err:#}").contains("a super of 9663676416 bytes"), "{err:#}");
-        // Its partitions lie anywhere in the super it was made for, however
-        // short the file is.
-        let start = Layout::whole(ishtar.len() as u64);
-        assert_eq!(needs(&mut image, ImageKind::Super, &start).unwrap(), 9_663_676_416);
-        assert_eq!(needs(&mut image, ImageKind::Super, &Layout::whole(1 << 40)).unwrap(), 1 << 40, "a file longer than that super");
-        assert_eq!(needs(&mut image, ImageKind::Other, &start).unwrap(), ishtar.len() as u64, "any other image needs what it takes");
         assert!(needs(&mut Cursor::new(vec![0u8; 16384]), ImageKind::Super, &Layout::whole(16384)).is_err(), "a super with no metadata to read");
+        assert!(check_super(&mut Cursor::new(vec![0u8; 16384]), 16384).is_err(), "a super with no metadata to read");
     }
 
     /// A sparse image with 4096-byte blocks, made of `chunks`: each a

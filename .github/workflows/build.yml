@@ -122,6 +122,7 @@ jobs:
   recovery:
     name: Recovery for ${{ matrix.device }}
     needs: [tools, devices]
+    if: needs.devices.outputs.devices != '[]'
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
